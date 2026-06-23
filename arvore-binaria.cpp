@@ -1,50 +1,64 @@
-﻿#include <iostream>
+//Discentes: Bruna Kaori, Daniel Durante e Fernando de Souza
+
+#include <iostream>
 #include <string>
 
 using namespace std;
 
+// Definição da estrutura do aluno
 struct Aluno {
     int matricula;
     string nome;
     string curso;
 };
 
+// Definição do nó da árvore binária
 struct NO {
-    Aluno aluno;
+    Aluno dados; 
     NO* esq;
     NO* dir;
 };
 
+// ArvBin é um ponteiro para NO
 typedef NO* ArvBin;
 
+// Cria uma árvore vazia
 ArvBin* cria_ArvBin() {
     ArvBin* raiz = new ArvBin;
+
     if (raiz != nullptr)
         *raiz = nullptr;
+
     return raiz;
 }
 
+// Libera todos os nós da árvore
 void libera_NO(NO* no) {
     if (no == nullptr)
         return;
+
     libera_NO(no->esq);
     libera_NO(no->dir);
+
     delete no;
 }
 
+// Libera a estrutura da árvore
 void libera_ArvBin(ArvBin* raiz) {
     if (raiz == nullptr)
         return;
-    libera_NO(*raiz);
-    delete raiz;
+
+    libera_NO(*raiz);  
+    delete raiz;       
 }
 
-bool insere_ArvBin(ArvBin* raiz, const Aluno& aluno) {
+// Função auxiliar para inserir um novo aluno
+bool insere_ArvBin(ArvBin* raiz, Aluno novoAluno) {
     if (raiz == nullptr)
         return false;
 
     NO* novo = new NO;
-    novo->aluno = aluno;
+    novo->dados = novoAluno;
     novo->esq = nullptr;
     novo->dir = nullptr;
 
@@ -54,163 +68,154 @@ bool insere_ArvBin(ArvBin* raiz, const Aluno& aluno) {
     }
 
     NO* atual = *raiz;
-    NO* pai = nullptr;
 
-    while (atual != nullptr) {
-        pai = atual;
-        if (aluno.nome < atual->aluno.nome) {
+    while (true) {
+        if (novoAluno.nome < atual->dados.nome) {
+            if (atual->esq == nullptr) {
+                atual->esq = novo;
+                return true;
+            }
             atual = atual->esq;
-        } else if (aluno.nome > atual->aluno.nome) {
+        }
+        else {
+            if (atual->dir == nullptr) {
+                atual->dir = novo;
+                return true;
+            }
             atual = atual->dir;
-        } else {
-            delete novo;
-            return false;
         }
     }
-
-    if (aluno.nome < pai->aluno.nome)
-        pai->esq = novo;
-    else
-        pai->dir = novo;
-
-    return true;
 }
 
-NO* busca_ArvBin(ArvBin* raiz, string nome) {
-    if (raiz == nullptr || *raiz == nullptr)
-        return nullptr;
-
-    NO* atual = *raiz;
-    while (atual != nullptr) {
-        if (nome == atual->aluno.nome)
-            return atual;
-        if (nome < atual->aluno.nome)
-            atual = atual->esq;
-        else
-            atual = atual->dir;
-    }
-
-    return nullptr;
-}
-
+// Função para percorrer a árvore em ordem e exibir os alunos
 void emOrdem(NO* no) {
     if (no == nullptr)
         return;
+
     emOrdem(no->esq);
-    cout << "Matricula: " << no->aluno.matricula << " | Nome: " << no->aluno.nome << " | Curso: " << no->aluno.curso << "\n";
+    cout << no->dados.nome << " - Matricula: " << no->dados.matricula 
+         << " - Curso: " << no->dados.curso << endl;
     emOrdem(no->dir);
 }
 
-int contaNos(NO* no) {
+// Função para buscar um aluno pelo nome
+NO* buscaAluno(NO* no, string nomeBusca) {
+    if (no == nullptr)
+        return nullptr;
+
+    if (nomeBusca == no->dados.nome)
+        return no;
+
+    if (nomeBusca < no->dados.nome)
+        return buscaAluno(no->esq, nomeBusca);
+    else
+        return buscaAluno(no->dir, nomeBusca);
+}
+
+int qtdAlunos(NO* no) { // Calcula a quantidade total de alunos na árvore
     if (no == nullptr)
         return 0;
-    return 1 + contaNos(no->esq) + contaNos(no->dir);
+    
+    return 1 + qtdAlunos(no->esq) + qtdAlunos(no->dir);
 }
 
-int altura(NO* no) {
+int alturaArv(NO* no) { // Calcula a altura da árvore
     if (no == nullptr)
-        return 0;
-    int alturaEsq = altura(no->esq);
-    int alturaDir = altura(no->dir);
-    return 1 + (alturaEsq > alturaDir ? alturaEsq : alturaDir);
+        return -1; 
+
+    int altEsq = alturaArv(no->esq);
+    int altDir = alturaArv(no->dir);
+
+    if (altEsq > altDir)
+        return altEsq + 1;
+    else
+        return altDir + 1;
 }
 
-void limpaEntrada() {
-    char ch;
-    while (cin.get(ch) && ch != '\n');
-}
-
-void aguardaTecla() {
-    cout << "\nPressione ENTER para continuar...";
-    limpaEntrada();
-}
-
-Aluno lerAluno() {
-    Aluno aluno;
-    cout << "Numero de matricula: ";
-    cin >> aluno.matricula;
-    limpaEntrada();
-    cout << "Nome completo: ";
-    char nomeBuffer[200];
-    cin.getline(nomeBuffer, sizeof(nomeBuffer));
-    aluno.nome = nomeBuffer;
-    cout << "Curso: ";
-    char cursoBuffer[200];
-    cin.getline(cursoBuffer, sizeof(cursoBuffer));
-    aluno.curso = cursoBuffer;
-    return aluno;
-}
-
+// Função principal com Menu Interativo
 int main() {
     ArvBin* raiz = cria_ArvBin();
-    int opcao = 0;
+    int opcao;
 
     do {
-        cout << "\n=== Cadastro de Alunos (Arvore Binaria) ===\n";
-        cout << "1. Inserir aluno\n";
-        cout << "2. Buscar aluno por nome\n";
-        cout << "3. Exibir todos os alunos em ordem alfabetica\n";
-        cout << "4. Exibir informacoes da arvore\n";
-        cout << "5. Sair\n";
+        cout << "========================================" << endl;
+        cout << "MENU" << endl;
+        cout << "1. Inserir Aluno" << endl;
+        cout << "2. Buscar Aluno por Nome" << endl;
+        cout << "3. Exibir Alunos em Ordem Alfabetica" << endl;
+        cout << "4. Exibir Informacoes da Arvore" << endl;
+        cout << "5. Sair" << endl;
+        cout << "========================================" << endl;
         cout << "Escolha uma opcao: ";
         cin >> opcao;
-        limpaEntrada();
+        cin.ignore(); // Limpa o buffer do teclado
+
+        cout << endl;
 
         switch (opcao) {
             case 1: {
-                Aluno aluno = lerAluno();
-                if (insere_ArvBin(raiz, aluno))
-                    cout << "Aluno cadastrado com sucesso!\n";
-                else
-                    cout << "Erro: ja existe um aluno cadastrado com esse nome.\n";
-                aguardaTecla();
+                Aluno a;
+                cout << "Inserir aluno" << endl;
+                cout << "Matricula (apenas numeros): ";
+                cin >> a.matricula;
+                cin.ignore(); // Limpa o buffer 
+
+                cout << "Nome: ";
+                getline(cin, a.nome);
+
+                cout << "Curso: ";
+                getline(cin, a.curso);
+
+                if (!insere_ArvBin(raiz, a)) {
+                    cout << "\nErro ao inserir aluno." << endl;
+                } else {
+                    cout << "\nAluno inserido com sucesso!" << endl;
+                }
                 break;
             }
             case 2: {
-                cout << "Nome do aluno para buscar: ";
-                char nomeBuffer[200];
-                cin.getline(nomeBuffer, sizeof(nomeBuffer));
-                string nome = nomeBuffer;
-                NO* resultado = busca_ArvBin(raiz, nome);
+                string nomeParaBuscar;
+                cout << "Buscar Aluno" << endl;
+                cout << "Digite o nome completo do aluno: ";
+                getline(cin, nomeParaBuscar);
+
+                NO* resultado = buscaAluno(*raiz, nomeParaBuscar);
                 if (resultado != nullptr) {
-                    cout << "Aluno encontrado:\n";
-                    cout << "Matricula: " << resultado->aluno.matricula << "\n";
-                    cout << "Nome: " << resultado->aluno.nome << "\n";
-                    cout << "Curso: " << resultado->aluno.curso << "\n";
+                    cout << "\nAluno encontrado com sucesso!" << endl;
+                    cout << "Nome: " << resultado->dados.nome << endl;
+                    cout << "Matricula: " << resultado->dados.matricula << endl;
+                    cout << "Curso: " << resultado->dados.curso << endl;
                 } else {
-                    cout << "Aluno nao encontrado.\n";
+                    cout << "\nAluno '" << nomeParaBuscar << "' nao encontrado." << endl;
                 }
-                aguardaTecla();
                 break;
             }
-            case 3: {
+            case 3:
+                cout << "Listagem em ordem alfabetica" << endl;
                 if (*raiz == nullptr) {
-                    cout << "Nenhum aluno cadastrado.\n";
+                    cout << "A arvore esta vazia." << endl;
                 } else {
-                    cout << "\nLista de alunos em ordem alfabetica:\n";
                     emOrdem(*raiz);
                 }
-                aguardaTecla();
                 break;
-            }
-            case 4: {
-                int total = contaNos(*raiz);
-                int h = altura(*raiz);
-                cout << "Quantidade total de alunos: " << total << "\n";
-                cout << "Altura da arvore: " << h << "\n";
-                aguardaTecla();
+
+            case 4:
+                cout << "Informacoes da Arvore" << endl;
+                cout << "Quantidade total de alunos: " << qtdAlunos(*raiz) << endl;
+                cout << "Altura da arvore: " << alturaArv(*raiz) << endl;
                 break;
-            }
+
             case 5:
-                cout << "Saindo...\n";
+                cout << "Saindo do programa" << endl;
                 break;
+
             default:
-                cout << "Opcao invalida. Tente novamente.\n";
-                aguardaTecla();
+                cout << "Opcao invalida! Tente novamente." << endl;
                 break;
         }
+
     } while (opcao != 5);
 
-    libera_ArvBin(raiz);
+    libera_ArvBin(raiz); // Libera a memória alocada para a árvore
     return 0;
 }
